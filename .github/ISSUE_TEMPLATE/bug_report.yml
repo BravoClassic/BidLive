@@ -1,0 +1,28 @@
+name: Bug report
+description: Something in BidLive behaves incorrectly
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Exact steps, which accounts, how many browsers or clients
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Logs, WebSocket frames, auction id and state version, screenshots
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Backend, Frontend, Database, WebSocket, Concurrency, Security, Infrastructure]

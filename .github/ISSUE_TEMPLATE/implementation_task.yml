@@ -1,0 +1,55 @@
+name: Implementation task
+description: A new piece of work in the BidLive issue format
+body:
+  - type: textarea
+    id: objective
+    attributes: { label: Objective }
+    validations: { required: true }
+  - type: textarea
+    id: business
+    attributes: { label: Business context }
+  - type: textarea
+    id: learning
+    attributes: { label: Learning objectives }
+  - type: textarea
+    id: background
+    attributes: { label: Technical background }
+  - type: input
+    id: deps
+    attributes: { label: Dependencies, placeholder: "#3, #5" }
+  - type: textarea
+    id: requirements
+    attributes: { label: Implementation requirements }
+  - type: textarea
+    id: approach
+    attributes: { label: Suggested implementation approach }
+  - type: textarea
+    id: files
+    attributes: { label: Relevant files }
+  - type: textarea
+    id: edges
+    attributes: { label: Edge cases }
+  - type: textarea
+    id: testing
+    attributes: { label: Testing requirements }
+  - type: textarea
+    id: ac
+    attributes:
+      label: Acceptance criteria
+      value: "- [ ] "
+    validations: { required: true }
+  - type: textarea
+    id: resources
+    attributes: { label: Learning resources }
+  - type: textarea
+    id: engineering
+    attributes: { label: Engineering considerations }
+  - type: input
+    id: effort
+    attributes: { label: Estimated effort, placeholder: "2 h" }
+  - type: dropdown
+    id: difficulty
+    attributes: { label: Difficulty, options: [Beginner, Intermediate, Advanced] }
+  - type: textarea
+    id: dod
+    attributes: { label: Definition of done }
