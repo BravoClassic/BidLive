@@ -57,6 +57,19 @@ def gh(*args: str, check: bool = True, input_: str | None = None) -> str:
     return proc.stdout
 
 
+def api_json(path: str) -> list | dict:
+    """GET with pagination; lists from every page are concatenated."""
+    out = gh("api", "--paginate", "--slurp", path)
+    data = json.loads(out)
+    if isinstance(data, list) and data and isinstance(data[0], list):
+        return [x for page in data for x in page]
+    return data[0] if isinstance(data, list) and len(data) == 1 else data
+
+
+def api_send(method: str, path: str, payload: dict) -> dict:
+    return json.loads(gh("api", "-X", method, path, "--input", "-", input_=json.dumps(payload)) or "{}")
+
+
 def graphql(query: str, **variables: object) -> dict:
     args = ["api", "graphql", "-f", f"query={query}"]
     for k, v in variables.items():
@@ -107,32 +120,40 @@ def main() -> None:
         raise SystemExit(f"gh is signed in as {login!r}, not {args.owner!r}. Run `gh auth login`.")
     print(f"✓ authenticated as {login} (id {user_id})")
 
+    # Labels, milestones and issues use the REST API only, so this part also works in
+    # environments where GraphQL is unavailable.
+    have_labels = {lb["name"] for lb in api_json(f"repos/{repo}/labels?per_page=100")}
     for name, (color, desc) in LABELS.items():
-        gh("label", "create", name, "--color", color, "--description", desc, "--force", "-R", repo)
+        payload = {"name": name, "color": color, "description": desc}
+        if name in have_labels:
+            api_send("PATCH", f"repos/{repo}/labels/{name}", payload)
+        else:
+            api_send("POST", f"repos/{repo}/labels", payload)
     print(f"✓ {len(LABELS)} labels")
 
-    existing = {m["title"]: m["number"] for m in json.loads(
-        gh("api", f"repos/{repo}/milestones?state=all&per_page=100"))}
+    existing = {m["title"]: m["number"] for m in api_json(f"repos/{repo}/milestones?state=all&per_page=100")}
     for title, desc in MILESTONES:
         if title not in existing:
-            gh("api", f"repos/{repo}/milestones", "-f", f"title={title}", "-f", f"description={desc}")
+            existing[title] = api_send("POST", f"repos/{repo}/milestones",
+                                       {"title": title, "description": desc})["number"]
     print(f"✓ {len(MILESTONES)} milestones")
 
-    current = {i["title"]: i["number"] for i in json.loads(
-        gh("issue", "list", "-R", repo, "--state", "all", "--limit", "500", "--json", "number,title"))}
+    current = {i["title"]: i["number"] for i in api_json(f"repos/{repo}/issues?state=all&per_page=100")
+               if "pull_request" not in i}
     numbers: dict[int, int] = {}
     for issue in ISSUES:  # create in planning order so a fresh repo gets #1–#38
         if issue["title"] in current:
             numbers[issue["n"]] = current[issue["title"]]
             continue
-        labels = [*issue["labels"], PRIORITY_LABEL[issue["p"]]]
-        url = gh("issue", "create", "-R", repo, "--title", issue["title"], "--body", "(drafting…)",
-                 "--milestone", MILESTONES[issue["m"] - 1][0], "--assignee", login,
-                 *[a for lbl in labels for a in ("--label", lbl)])
-        numbers[issue["n"]] = int(url.strip().rsplit("/", 1)[-1])
+        created = api_send("POST", f"repos/{repo}/issues", {
+            "title": issue["title"], "body": "(drafting…)",
+            "milestone": existing[MILESTONES[issue["m"] - 1][0]],
+            "labels": [*issue["labels"], PRIORITY_LABEL[issue["p"]]], "assignees": [login],
+        })
+        numbers[issue["n"]] = created["number"]
     for issue in ISSUES:
-        gh("issue", "edit", str(numbers[issue["n"]]), "-R", repo, "--body-file", "-",
-           input_=render(issue, numbers, login))
+        api_send("PATCH", f"repos/{repo}/issues/{numbers[issue['n']]}",
+                 {"body": render(issue, numbers, login)})
     mismatched = [n for n, num in numbers.items() if n != num]
     print(f"✓ {len(ISSUES)} issues" + (f" (numbering differs for {mismatched})" if mismatched else " (#1–#38)"))
 
