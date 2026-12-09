@@ -1,0 +1,35 @@
+# Secrets — never commit real configuration
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+test-results/
+playwright-report/
+
+# Local data and output
+uploads/
+benchmarks/results/
+*.log
+dump.rdb
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
