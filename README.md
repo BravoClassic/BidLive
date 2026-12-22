@@ -31,6 +31,64 @@ Next.js · TypeScript · Tailwind CSS · shadcn/ui · FastAPI · Python · Postg
 
 Progress is tracked on the GitHub Project **BidLive — Real-Time Auction Platform**.
 
+## Local Development
+
+### Starting Up the frontend
+
+```
+pnpm dev
+```
+
+### Starting up the backend
+
+1. Change directory to backend
+```
+cd backend
+```
+2. Install your virtual environment
+```
+uv venv --python 3.13
+```
+3. Install web application packages using uv
+```
+uv sync
+```
+4. Activate the virtula environment
+```
+source .venv/bin/activate
+```
+5. Launch web applicattion
+```
+uv run uvicorn app.main:app --reload
+```
+
+Optional: 
+- Run ruff for linting and formatting
+```
+ruff check # linting check
+```
+```
+ruff check --fix # linting fix
+```
+```
+ruff format # formatting
+```
+
+## Testing
+### Frontend
+
+
+### Backend
+1. Change directory to backend
+```
+cd backend
+```
+2. Run the pytest command
+```
+uv run pytest
+```
+
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
