@@ -1,26 +1,24 @@
-import Image from "next/image";
-
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <h1>BidLive</h1>
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Find it, Bid it
+    <div className="flex flex-col flex-1 items-center justify-center bg-background">
+      <main className="flex flex-1 w-full flex-col py-2.5 px-4 sm:px-8 lg:px-16 sm:items-start">
+        <h1 className="text-foreground font-extrabold tracking-tighter text-4xl py-2.5">
+          <span className="text-primary">Bid</span>Live
+        </h1>
+        <section className="flex flex-col flex-1 justify-center items-center w-full text-center">
+          <h2 className="text-6xl sm:text-7xl lg:text-8xl py-2.5 text-primary leading-none font-black tracking-tighter">
+            <span className="text-foreground block">Find it.</span> Bid on it.
+          </h2>
+
+          <p className="text-base max-w-xs text-balance sm:text-lg lg:text-xl text-muted-foreground font-medium py-2.5">
+            Live auctions for textbooks, tech and more on campus.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Join BidLive
-          </a>
-          
-        </div>
+
+          <p className="text-base tracking-widest uppercase">
+            Coming Soon
+            <span className="text-primary text-6xl leading-none">.</span>
+          </p>
+        </section>
       </main>
     </div>
   );
