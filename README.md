@@ -32,60 +32,124 @@ Next.js · TypeScript · Tailwind CSS · shadcn/ui · FastAPI · Python · Postg
 Progress is tracked on the GitHub Project **BidLive — Real-Time Auction Platform**.
 
 ## Local Development
+You would require two different terminal windows starting at the `bidlive/` root folder to spin up both `backend/` and `frontend/`
 
-### Starting Up the frontend
+### Prerequisites
 
+- Install Node.js v26.1.0
+- Install uv
+- Install Python 3.13 (installation managed by uv)
+- Install pnpm 12.30.1
+
+### Environment Configuration
+
+- Copy the `.env.example` to `backend/` which is located in the root of Bidlive folder
+
+```bash
+cp .env.example backend/.env
 ```
+- Application has default settings for the `.env` file. You can create one if you like.
+NOTE: If you change the environment variables restart the server to effect the changes.
+
+### Starting up the frontend
+1. Change directory to frontend
+```bash
+cd frontend
+```
+2. Install packages and dependencies
+```bash
+pnpm install --frozen-lockfile
+```
+3. Launch frontend
+```bash
 pnpm dev
 ```
+4. Visit the frontend URL and you should see the BidLive Placeholder
+
+[http://localhost:3000](http://localhost:3000)
+
 
 ### Starting up the backend
 
 1. Change directory to backend
-```
+```bash
 cd backend
 ```
-2. Install your virtual environment
+2. Install packages and dependencies
+```bash
+uv sync --locked
 ```
-uv venv --python 3.13
-```
-3. Install web application packages using uv
-```
-uv sync
-```
-4. Activate the virtula environment
-```
-source .venv/bin/activate
-```
-5. Launch web applicattion
-```
+3. Launch web application
+```bash
 uv run uvicorn app.main:app --reload
 ```
+4. Visit the backend URL
+[http://127.0.0.1:8000/api/health](http://127.0.0.1:8000/api/health)
 
-Optional: 
-- Run ruff for linting and formatting
+You should receive a JSON response and a HTTP 200 OK
+```json
+{"status":"ok"}
 ```
-ruff check # linting check
-```
-```
-ruff check --fix # linting fix
-```
-```
-ruff format # formatting
-```
+
 
 ## Testing
+
 ### Frontend
+
+- Change directory to frontend
+```bash
+cd frontend
+```
+
+#### Linting
+- Run the following lint command
+```bash
+pnpm lint
+```
+
+#### Building frontend
+
+- Run the following build command
+```bash
+pnpm build
+```
 
 
 ### Backend
-1. Change directory to backend
-```
+
+- Change directory to backend
+```bash
 cd backend
 ```
-2. Run the pytest command
-```
+#### Backend Integration Testing
+- Run the pytest command
+```bash
 uv run pytest
+```
+#### Formatting
+
+- Implementing formatting for code files (verifies checking without modifying files)
+```bash
+uv run ruff format --check
+```
+- Formatting to see proposed changes
+```bash
+uv run ruff format --diff
+```
+- Implementing formatting suggestions
+```bash
+uv run ruff format
+```
+
+#### Linting
+
+- Run lint command to displaying potential code violations
+```bash
+uv run ruff check
+```
+- Linting command fixing code violations
+```bash
+uv run ruff check --fix
 ```
 
 
