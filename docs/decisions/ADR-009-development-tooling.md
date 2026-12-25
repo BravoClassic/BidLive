@@ -80,5 +80,3 @@ Maintaining a lockfile introduces additional maintenance overhead, including pot
 - [uv — Dependency resolution](https://docs.astral.sh/uv/concepts/resolution/)
 - [uv — Locking and synchronization](https://docs.astral.sh/uv/concepts/projects/sync/)
 - [Python — Virtual environments](https://docs.python.org/3/library/venv.html)
-
-
