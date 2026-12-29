@@ -76,6 +76,9 @@ Design the MVP so this swap is small: route all broadcasting through **one funct
 
 **Rule of thumb:** routers are thin, services are where decisions happen, and models describe data. If you can't unit-test a rule without starting an HTTP server, it lives in the wrong layer.
 
+### Module layout decision
+At this present moment, I will retain the module layout structure and not use the repository layer as it will create unnecessary abstraction and maintenance. It would also increase the size of MVP. I will consider using the repository layer when I have multiple services repeatedly implementing identical queries, database access logic becomes difficult to maintain and testing services becomes unnecessarily complicated.
+
 ### Concepts you'll use
 
 - **Separation of concerns.** Each layer changes for one reason. A UI change shouldn't touch the bidding service, and a new constraint shouldn't touch routers.
@@ -93,6 +96,7 @@ Design the MVP so this swap is small: route all broadcasting through **one funct
 *Gerald — issue #3.* Produce the conceptual ER diagram, logical schema and constraint plan in `DATABASE_DESIGN.md`, then copy the final Mermaid ER diagram here.
 
 ## 4. Auction lifecycle
+An authenticated seller creates a draft auction. Only the auction owner can edit, start or cancel their draft. Once the seller is ready they publish the auction live. If for any reason they want to edit the auction they can before it is started. If they don't want to publish, it can be cancelled. If an auction is live it can't be cancelled and it must remain on until it ends. An auction is ended by the system finalizer once its deadline passes. Each auction starts at version 1. Every successful auction state change increments the version by exactly 1.  Edits to a draft auction would increase version by 1 if they are committed atomically. Unchanged draft edits don't increment the version. Rejected bids leave the version unchanged. An idempotent retry of an already accepted bid will leave the version unchanged as well. Live cancellation is  prohibited to prevent seller abuse of auction if they don't like the outcome.
 
 ```mermaid
 stateDiagram-v2
@@ -103,8 +107,6 @@ stateDiagram-v2
   ENDED --> [*]
   CANCELLED --> [*]
 ```
-
-Questions to settle in #10: who may trigger each transition? Should a `LIVE` auction be cancellable? (The spec allows only `DRAFT → CANCELLED`.) What exactly happens to the version counter on each transition?
 
 ## 5. Accepting a bid (conceptual)
 
@@ -150,6 +152,10 @@ Why the ordering matters, briefly (you'll be asked to explain this in #12):
 
 ## 6. WebSocket connection lifecycle
 
+A client joins the auction room before the server reads the snapshot. It prevents events committed between reading the snapshot and joining the room from being missed. However, events may arrive before initialization is complete. We address this by buffering events that arrive before initialization. The frontend initializes from the snapshot before processing buffered events in version order. As we receive events we ignore any duplicates and stale versions. That is versions with the same number or versions that are less than the current version number. If there is a version gap we request a fresh snapshot. That is if the version is greater than the current version + 1. We also perform periodic resynchronization to ensure up-to-date information is passed to clients.
+
+When a client disconnects the WebSocket connection manager removes disconnected clients from the room and cleans up their connections. When they reconnect they use exponential backoff. We do this by progressively increasing the delay between failed connection attempts. Jitter helps stagger simultaneous retries.
+
 ```mermaid
 sequenceDiagram
   participant C as Client
@@ -158,7 +164,7 @@ sequenceDiagram
   participant PG as PostgreSQL
 
   C->>WS: HTTP upgrade (Origin checked)
-  WS->>WS: authenticate (mechanism decided in #8 / #14)
+  WS->>WS: authenticate (mechanism decided in #8/#14)
   alt not authorized
     WS-->>C: close with an application close code
   else ok
@@ -174,8 +180,6 @@ sequenceDiagram
     Note over C: client reconnects with backoff → new snapshot
   end
 ```
-
-The snapshot/subscription race: if you read the snapshot and *then* join the room, an event committed in between is lost. Joining first is one fix, which then creates a second, smaller problem for the client to handle. Work out what that problem is in #17.
 
 ## 7. Background finalization
 
@@ -209,4 +213,24 @@ Limits of in-process tasks once there are several instances:
 
 ## 10. Decisions
 
-See [`decisions/`](decisions/). Accepted: ADR-001 (modular monolith), ADR-002 (PostgreSQL as source of truth), ADR-003 (WebSockets). Open, and yours to decide: ADR-004 (concurrency control), ADR-005 (HTTP vs WebSocket bid submission), ADR-006 (Redis Pub/Sub), ADR-007 (authentication mechanism), ADR-008 (async vs sync database access).
+See [`decisions/`](decisions/). Accepted: ADR-001 (modular monolith), ADR-002 (PostgreSQL as source of truth), ADR-003 (WebSockets). Proposed: ADR-008 (async vs sync database access). Open, and yours to decide: ADR-004 (concurrency control), ADR-005 (HTTP vs WebSocket bid submission), ADR-006 (Redis Pub/Sub), ADR-007 (authentication mechanism).
+
+## 11. Architecture in my own words
+
+### Bid request lifecycle
+
+When a bid is placed, it is sent to the backend API. Authentication verifies the bidder's identity. The bidding service handles the transaction end to end and the transaction boundaries. It first locks the row. Then it reads the latest auction state. It checks the auction status, deadline and seller eligibility. Then it validates the bid to satisfy the minimum bid requirement. It ensures there is idempotency with the bid. It then updates the auction price, leader and version. We then insert the bid record. Once that's done it commits the bid.
+
+### Transaction boundaries
+
+The bidding service decides when to begin, commit or roll back a transaction. It uses the database session to execute these operations in PostgreSQL. If another bid holds the auction row lock, the service waits for the lock and then revalidates the bid against the latest auction state.
+
+The service commits only after inserting the bid and updating the auction price, leader and version. If any of these operations fails, the service rolls back the transaction through the session. PostgreSQL enforces atomicity so all four changes persist together or none do.
+
+### WebSocket connection management
+
+Once the commit happens a notification is sent to the WebSocket which broadcasts the updates to the specific auction room and users who are live in the connection. It also tracks persistent connections, organizes auction rooms and removes disconnected clients.
+
+### Background finalization
+
+Background finalization runs periodically. This handles live auctions that have expired. It acquires the auction lock and it rechecks auction state under the lock and uses its own transactions. It transitions the auction from LIVE to ENDED and it presents the winner to the WebSocket if any. It publishes the result after committing.
